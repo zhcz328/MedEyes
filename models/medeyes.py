@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 from typing import Dict, List, Optional, Tuple
-from transformers import AutoModel, AutoTokenizer
+from torchvision.transforms.functional import to_pil_image
 from .grn import GazeGuidedReasoningNavigator
 from .cvs import ConfidenceValueSampler, CVSConfig
 from .medplib_integration import MedPLIBWrapper
@@ -106,14 +106,14 @@ class MedEyes(nn.Module):
             question: str
     ) -> List[Dict]:
         """Generate expert trajectories using CVS"""
-        # Extract image features
-        image_features = self.vision_language_model.encode_image(image)
+        rgb = self._expert_image(image)
+        expert = self.medplib.for_image(rgb, question, self.grn.scanning_prompt.replace("<SEG>", "").strip())
 
         # Sample trajectories
         trajectories = self.cvs.sample_trajectories(
             self.grn,
-            image_features,
-            self.medplib,
+            rgb,
+            expert,
             question
         )
 
@@ -291,6 +291,14 @@ class MedEyes(nn.Module):
         else:
             return f"<feedback>Unknown tool: {tool_name}</feedback>"
 
+    @staticmethod
+    def _expert_image(image):
+        # The dataset supplies ImageNet-normalized BCHW pixels.
+        chw = image.squeeze(0).detach().cpu()
+        mean = chw.new_tensor([0.485, 0.456, 0.406])[:, None, None]
+        std = chw.new_tensor([0.229, 0.224, 0.225])[:, None, None]
+        return to_pil_image((chw * std + mean).clamp(0, 1))
+
     def _gaze_tool(self, parameters: Dict, image: torch.Tensor) -> str:
         """Gaze tool for focusing on image regions"""
         coordinate = parameters.get('coordinate', [])
@@ -307,14 +315,9 @@ class MedEyes(nn.Module):
         # Use MedPLIB to analyze the region
         try:
             with torch.no_grad():
-                analysis = self.medplib.analyze_region(
-                    image,
-                    bbox=[x, y, w, h],
-                    return_description=True
-                )
-
-            # Return structured feedback (can be simplified as "..." in practice)
-            return f"<feedback>...</feedback>"  # Simplified as per paper examples
+                crop = self._expert_image(image).crop((x, y, x+w, y+h))
+                text, _ = self.medplib.infer(crop, "Describe this image region.")
+            return f"<feedback>{text}</feedback>"
 
         except Exception as e:
             return f"<feedback>Error analyzing region: {str(e)}</feedback>"
