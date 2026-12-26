@@ -33,7 +33,7 @@ cd MedEyes
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu124
-python -m pip install -r repro/requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 Run the offline tests before downloading any weights.
@@ -158,14 +158,15 @@ MedEyes builds on [MedPLIB](https://github.com/ShawnHuang497/MedPLIB) and [Qwen2
 
 ## Code Structure
 
-| Directory | Contents |
+| Path | Purpose |
 |---|---|
-| [configs/](configs/) | Model and dataset configurations |
-| [datasets/](datasets/) | Dataset loaders and preprocessing utilities |
+| [repro/experiment.sh](repro/experiment.sh) | Run the baseline, train, reload the adapter and compare results |
+| [repro/data.py](repro/data.py) | Convert datasets and validate question splits |
+| [repro/run.py](repro/run.py) and [repro/policy.py](repro/policy.py) | Train with dual-stream GRPO and evaluate Qwen2.5-VL |
+| [repro/regions.py](repro/regions.py) | Inspect scan and drill trajectories without loading Qwen |
+| [repro/medplib.py](repro/medplib.py) and [repro/overlay_mask.py](repro/overlay_mask.py) | Generate and visualize segmentation masks |
 | [models/](models/) | GRN, CVS, region guidance and model wrappers |
-| [training/](training/) | Dual-stream GRPO, rewards and replay buffer |
-| [inference/](inference/) | Prediction and visualization |
-| [repro/](repro/) | VQA-RAD experiments, evaluation, demos and tests |
-| [third_party/](third_party/) | MedPLIB teacher implementation |
-| [scripts/](scripts/) and [experiments/](experiments/) | Original training and evaluation entry points |
-| [utils/](utils/) | Metrics and shared tools |
+| [third_party/](third_party/) | MedPLIB teacher source and license |
+| [configs/](configs/) | Settings for the original model interface |
+
+The VQA-RAD pipeline takes its settings from [the experiment script](repro/experiment.sh) and [command-line arguments](repro/run.py). The YAML files are for the original model interface.
