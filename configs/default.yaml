@@ -5,7 +5,7 @@ model:
   input_size: [336, 336]
   patch_size: 14
   medplib:
-    checkpoint: "./pretrained/medplib_checkpoint.pth"
+    checkpoint: "../MedEyes_repro/MedPLIB-7b-2e"
     enable_segmentation: true
 
 # GRN Configuration
