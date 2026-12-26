@@ -102,17 +102,11 @@ Both runs use four image quadrants and the same decoding budget. During training
 
 ## 📈 Evaluation
 
+The script uses seed 42 by default and evaluates the base model and the reloaded adapter on the same VQA-RAD test split with the same decoding settings. To inspect your runs, open the comparison files.
+
 ```bash
 cat "$R/run_medplib/comparison.json" "$R/run_contrast/comparison.json"
 ```
-
-The table reports the VQA-RAD reproduction with seed 42. The baseline uses the same Qwen model and decoding settings before training. The paper's 8.5 percentage point gain in the abstract is an average across multiple benchmarks.
-
-| Guidance | Correct | Normalized exact match | Change vs. baseline |
-|---|---:|---:|---:|
-| Baseline | 227/451 | 50.33% | — |
-| Contrast | 234/451 | 51.88% | +1.55 pp |
-| MedPLIB | **245/451** | **54.32%** | **+3.99 pp** |
 
 Each run saves the accuracy change in percentage points as `delta_pp` in `comparison.json`. Inspect `train/steps.jsonl` for training logs and compare `baseline/predictions.jsonl` with `trained/predictions.jsonl` for individual answers.
 
